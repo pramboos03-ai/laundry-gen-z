@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lacak Pesanan · Laundry Gen Z</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1E1B1F;background:#fff}
+header{background:#FF007F;color:#fff;padding:18px 16px;display:flex;align-items:center;justify-content:space-between}
+header b{font-size:20px}
+header a{color:#fff;text-decoration:none;font-size:14px;background:rgba(255,255,255,0.2);padding:6px 14px;border-radius:20px}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+.m{color:#625E68}
+ol{list-style:none;padding:0;margin:22px 0 0}
+li{position:relative;padding:0 0 22px 44px;min-height:46px}
+li::before{content:'';position:absolute;left:13px;top:28px;bottom:-2px;width:2px;background:#E2E1E7}
+li:last-child::before{display:none}
+li.d::before{background:#FF007F}
+.n{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;border:2px solid #bdbbc4;background:#fff}
+li.d .n{background:#D80067;border-color:#D80067}
+li.c .n{border-color:#D80067;box-shadow:0 0 0 5px #FFE3F1}
+li:not(.d):not(.c) b{color:#625E68;font-weight:600}
+.s{display:block;font-size:13.5px;color:#625E68;margin-top:2px}
+.box{border:1.5px dashed #bdbbc4;border-radius:14px;padding:24px;text-align:center}
+.btn-back{display:inline-block;margin-top:20px;padding:12px 24px;background:#D80067;color:#fff;border-radius:99px;text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <b>Laundry Gen Z</b>
+  <a href="index.html">← Kembali ke Web</a>
+</header>
+<main id="app">
+  <div class="box">
+    <h1>Memuat status...</h1>
+    <p class="m">Mengambil data pelacakan dari sistem...</p>
+  </div>
+</main>
+
+<script>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const no = (params.get('no') || '').trim();
+  const app = document.getElementById('app');
+  const steps = [
+    'Menunggu Penjemputan / Drop-off',
+    'Tiba di Outlet & Timbang Ulang',
+    'Proses Cuci & Pengeringan',
+    'Proses Setrika & Quality Control',
+    'Packing & Siap Kirim / Diantar Kurir',
+    'Selesai'
+  ];
+
+  if (!no) {
+    app.innerHTML = `<div class="box"><h1>Nomor Nota Tidak Diberikan</h1><p class="m">Silakan scan QR code pada struk atau masukkan nomor invoice yang valid.</p><a href="index.html" class="btn-back">Buka Aplikasi</a></div>`;
+    return;
+  }
+
+  // Cek orders di localStorage
+  let order = null;
+  try {
+    const raw = localStorage.getItem('LGZ_DEMO_ORDERS');
+    if (raw) {
+      const list = JSON.parse(raw);
+      order = list.find(o => o.id === no || o.invoice === no);
+    }
+  } catch (e) {}
+
+  if (!order) {
+    // Demo fallback order jika dibuka langsung
+    order = {
+      invoice: no,
+      cust: { name: 'Aji Pramana' },
+      status: 2,
+      at: Date.now() - 3600000 * 4,
+      logs: [
+        { status: 0, text: 'Pesanan dibuat oleh pelanggan', created_at: new Date(Date.now() - 3600000 * 4).toISOString() },
+        { status: 1, text: 'Pakaian diterima outlet, ditimbang 4,2 kg', created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
+        { status: 2, text: 'Sedang dicuci dengan aroma Sakura Pop', created_at: new Date().toISOString() }
+      ]
+    };
+  }
+
+  const st = typeof order.status === 'number' ? order.status : 2;
+  const name = order.cust ? order.cust.name : 'Pelanggan';
+  const masked = name.charAt(0) + '****';
+  const dateStr = new Date(order.at || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  let lis = '';
+  steps.forEach((s, i) => {
+    const isDone = i < st || st === 5;
+    const isCur = !isDone && i === st;
+    const cls = isDone ? 'd' : (isCur ? 'c' : '');
+    const log = (order.logs || []).find(l => l.status === i);
+    const logText = log ? `<span class="s">${new Date(log.created_at || Date.now()).toLocaleDateString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})} · ${log.text}</span>` : '';
+    lis += `<li class="${cls}"><span class="n"></span><b>${s}</b>${logText}</li>`;
+  });
+
+  app.innerHTML = `
+    <h1>${order.invoice || no}</h1>
+    <p class="m">Atas nama ${masked} · dibuat ${dateStr}</p>
+    <ol>${lis}</ol>
+    <p class="m" style="margin-top:24px">Untuk melihat struk lengkap dan riwayat pembayaran, masuk ke akunmu di aplikasi.</p>
+    <a href="index.html" class="btn-back">Buka Aplikasi</a>
+  `;
+})();
+</script>
+</body>
+</html>
